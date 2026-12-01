@@ -4,15 +4,9 @@ from repositories.device_repository import (
 )
 
 
-def get_latest_measurements():
-
-    primary_device = get_primary_device()
-
-    if not primary_device:
-        return []
-
-    device_id = primary_device["device_id"]
-
+def get_latest_measurements(
+    device_id
+):
     conn = get_connection()
     cursor = conn.cursor(dictionary=True)
 
@@ -63,6 +57,7 @@ def get_sensor_count():
         """
         SELECT COUNT(*)
         FROM sensors
+        WHERE active = 1
         """
     )
 

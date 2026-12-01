@@ -17,14 +17,17 @@ dashboard_bp = Blueprint(
 )
 def dashboard():
 
-    return jsonify(
-        get_dashboard()
+    device_id = request.args.get(
+        "device_id",
+        "all"
     )
 
-@dashboard_bp.route(
-    "/history",
-    methods=["GET"]
-)
+    return jsonify(
+        get_dashboard(
+            device_id
+        )
+    )
+
 @dashboard_bp.route(
     "/history",
     methods=["GET"]

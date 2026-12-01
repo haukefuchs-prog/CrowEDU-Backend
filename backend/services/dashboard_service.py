@@ -46,9 +46,12 @@ def get_history(
 
     return history
 
-def get_dashboard():
-
-    measurements = get_latest_measurements()
+def get_dashboard(
+    device_id="all"
+):
+    print(
+        f"Dashboard device_id={device_id}"
+    )
     device = get_primary_device()
 
     dashboard = {
@@ -72,12 +75,25 @@ def get_dashboard():
             device["last_reboot"]
     }
 
-    for measurement in measurements:
+    if device_id == "all":
 
-        if measurement["sensor_type_id"] == 1:
-            dashboard["temperature"] = measurement["value"]
+        dashboard["temperature"] = None
+        dashboard["humidity"] = None
 
-        elif measurement["sensor_type_id"] == 2:
-            dashboard["humidity"] = measurement["value"]
+    else:
+
+        device_id = int(device_id)
+
+        measurements = get_latest_measurements(
+            device_id
+        )
+
+        for measurement in measurements:
+
+            if measurement["sensor_type_id"] == 1:
+                dashboard["temperature"] = measurement["value"]
+
+            elif measurement["sensor_type_id"] == 2:
+                dashboard["humidity"] = measurement["value"]
 
     return dashboard
