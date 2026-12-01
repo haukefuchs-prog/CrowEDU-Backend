@@ -19,10 +19,13 @@ import subprocess
 
 app = Flask(__name__)
 
-FW_VERSION = "RP_20261125"
+FW_VERSION = "rp_20261201"
 NETWORK_TEST_HOST = "8.8.8.8"
 NETWORK_TEST_PORT = 53
 
+DEVICE_ID = None
+TEMP_SENSOR_ID = None
+HUM_SENSOR_ID = None
 
 BACKEND_URL = "https://api.crowedu.de/api/v1/health"
 
@@ -384,11 +387,87 @@ def telemetry_loop():
 
         time.sleep(60)
 
+def register_node():
+
+    try:
+        response = requests.post(
+            "https://api.crowedu.de/api/v1/devices/register",
+            json={
+                "name": socket.gethostname(),
+                "serial_number": SERIAL_NUMBER,
+                "device_type_id": 1
+            },
+            timeout=5
+        )
+
+        data = response.json()
+
+        print(
+            "Device registered:",
+            data
+        )
+
+        return data["device_id"]
+
+    except Exception as e:
+
+        print(
+            f"Device Registration Fehler: {e}"
+        )
+
+        return None
+
+def register_sensor(
+    device_id,
+    name,
+    sensor_type_id,
+    unit_id
+):
+
+    try:
+
+        response = requests.post(
+            "https://api.crowedu.de/api/v1/sensors/register",
+            json={
+                "device_id": device_id,
+                "name": name,
+                "sensor_type_id": sensor_type_id,
+                "unit_id": unit_id
+            },
+            timeout=5
+        )
+
+        data = response.json()
+
+        print(
+            "Sensor registered:",
+            data
+        )
+
+        return data["sensor_id"]
+
+    except Exception as e:
+
+        print(
+            f"Sensor Registration Fehler: {e}"
+        )
+
+        return None
+
+
 def measurement_loop():
 
     global SENSOR_STATUS
 
     while True:
+
+        if TEMP_SENSOR_ID is None:
+            time.sleep(30)
+            continue
+
+        if HUM_SENSOR_ID is None:
+            time.sleep(30)
+            continue
 
         try:
 
@@ -396,19 +475,19 @@ def measurement_loop():
 
             SENSOR_STATUS = "online"
 
-            response_temp = requests.post(
+            requests.post(
                 "https://api.crowedu.de/api/v1/measurements",
                 json={
-                    "sensor_id": 1,
+                    "sensor_id": TEMP_SENSOR_ID,
                     "value": round(temperature, 2)
                 },
                 timeout=5
             )
 
-            response_hum = requests.post(
+            requests.post(
                 "https://api.crowedu.de/api/v1/measurements",
                 json={
-                    "sensor_id": 2,
+                    "sensor_id": HUM_SENSOR_ID,
                     "value": round(humidity, 2)
                 },
                 timeout=5
@@ -419,6 +498,7 @@ def measurement_loop():
             SENSOR_STATUS = "error"
 
         time.sleep(30)
+
 
 if __name__ == "__main__":
 
@@ -432,7 +512,36 @@ if __name__ == "__main__":
     print("Waiting for backend...")
     wait_for_backend()
 
+    DEVICE_ID = register_node()
+
+    print("DEVICE ID:", DEVICE_ID)
+
+    TEMP_SENSOR_ID = register_sensor(
+        DEVICE_ID,
+        "temperature",
+        1,
+        1
+    )
+
+    HUM_SENSOR_ID = register_sensor(
+        DEVICE_ID,
+        "humidity",
+        2,
+        2
+    )
+
+    print(
+        "TEMP SENSOR ID:",
+        TEMP_SENSOR_ID
+    )
+
+    print(
+        "HUM SENSOR ID:",
+        HUM_SENSOR_ID
+    )
+
     print("Node online.")
+
 
     threading.Thread(
         target=telemetry_loop,
