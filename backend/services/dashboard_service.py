@@ -4,7 +4,7 @@ from repositories.dashboard_repository import (
     get_online_node_count,
     get_sensor_count,
     get_online_sensor_count,
-    get_measurements_last_24h
+    get_measurements
 )
 
 from repositories.device_repository import (
@@ -15,12 +15,36 @@ from repositories.warning_repository import (
     get_active_warning_count
 )
 
-def get_history():
+def get_history(
+    days=1,
+    device_id="all"
+):
 
-    return {
-        "temperature": get_measurements_last_24h(1),
-        "humidity": get_measurements_last_24h(2)
+    if device_id == "all":
+
+        primary_device = get_primary_device()
+
+        device_id = primary_device["device_id"]
+
+    else:
+
+        device_id = int(device_id)
+
+    history = {
+        "temperature": get_measurements(
+            device_id,
+            1,
+            days
+        ),
+
+        "humidity": get_measurements(
+            device_id,
+            2,
+            days
+        )
     }
+
+    return history
 
 def get_dashboard():
 
@@ -50,10 +74,10 @@ def get_dashboard():
 
     for measurement in measurements:
 
-        if measurement["sensor_id"] == 1:
+        if measurement["sensor_type_id"] == 1:
             dashboard["temperature"] = measurement["value"]
 
-        elif measurement["sensor_id"] == 2:
+        elif measurement["sensor_type_id"] == 2:
             dashboard["humidity"] = measurement["value"]
 
     return dashboard

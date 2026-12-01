@@ -1,4 +1,4 @@
-from flask import Blueprint, jsonify
+from flask import Blueprint, jsonify, request
 
 from services.dashboard_service import (
     get_dashboard,
@@ -25,8 +25,27 @@ def dashboard():
     "/history",
     methods=["GET"]
 )
+@dashboard_bp.route(
+    "/history",
+    methods=["GET"]
+)
 def history():
 
+    days = int(
+        request.args.get(
+            "days",
+            1
+        )
+    )
+
+    device_id = request.args.get(
+        "device_id",
+        "all"
+    )
+
     return jsonify(
-        get_history()
+        get_history(
+            days,
+            device_id
+        )
     )

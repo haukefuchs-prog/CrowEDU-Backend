@@ -244,3 +244,23 @@ def get_device(device_id):
     conn.close()
 
     return result
+
+def get_devices():
+
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    cursor.execute(
+        """
+        SELECT *
+        FROM devices
+        ORDER BY device_id
+        """
+    )
+
+    result = cursor.fetchall()
+
+    cursor.close()
+    conn.close()
+
+    return result

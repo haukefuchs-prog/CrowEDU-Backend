@@ -2,7 +2,8 @@ from repositories.device_repository import (
     get_device_by_serial,
     create_device,
     update_last_seen,
-    get_device
+    get_device,
+    get_devices
 
 )
 
@@ -50,3 +51,7 @@ def get_device_details(device_id):
         }
 
     return device
+
+def get_devices_service():
+
+    return get_devices()

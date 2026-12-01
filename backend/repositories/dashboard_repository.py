@@ -6,25 +6,45 @@ from repositories.device_repository import (
 
 def get_latest_measurements():
 
+    primary_device = get_primary_device()
+
+    if not primary_device:
+        return []
+
+    device_id = primary_device["device_id"]
+
     conn = get_connection()
     cursor = conn.cursor(dictionary=True)
 
     cursor.execute(
         """
         SELECT
-            sensor_id,
-            ROUND(AVG(value), 2) AS value
-        FROM (
-            SELECT
-                sensor_id,
-                value
-            FROM measurements
-            WHERE sensor_id IN (1, 2)
-            ORDER BY measurement_id DESC
-            LIMIT 20
-        ) recent
-        GROUP BY sensor_id
-        """
+            s.sensor_type_id,
+            m.value
+        FROM sensors s
+
+        JOIN measurements m
+            ON m.sensor_id = s.sensor_id
+
+        WHERE s.device_id = %s
+        AND m.measurement_id IN (
+
+            SELECT MAX(m2.measurement_id)
+
+            FROM measurements m2
+
+            JOIN sensors s2
+                ON s2.sensor_id = m2.sensor_id
+
+            WHERE s2.device_id = %s
+
+            GROUP BY s2.sensor_id
+        )
+        """,
+        (
+            device_id,
+            device_id
+        )
     )
 
     result = cursor.fetchall()
@@ -118,8 +138,11 @@ def get_online_sensor_count():
 
     return result
 
-
-def get_measurements_last_24h(sensor_id):
+def get_measurements(
+    device_id,
+    sensor_type_id,
+    days=1
+):
 
     conn = get_connection()
     cursor = conn.cursor(dictionary=True)
@@ -127,17 +150,28 @@ def get_measurements_last_24h(sensor_id):
     cursor.execute(
         """
         SELECT
-            measured_at,
-            value
-        FROM measurements
-        WHERE sensor_id = %s
-        AND measured_at >= DATE_SUB(
+            m.measured_at,
+            m.value
+        FROM measurements m
+
+        JOIN sensors s
+            ON s.sensor_id = m.sensor_id
+
+        WHERE s.device_id = %s
+        AND s.sensor_type_id = %s
+
+        AND m.measured_at >= DATE_SUB(
             NOW(),
-            INTERVAL 24 HOUR
+            INTERVAL %s DAY
         )
-        ORDER BY measured_at
+
+        ORDER BY m.measured_at
         """,
-        (sensor_id,)
+        (
+            device_id,
+            sensor_type_id,
+            days
+        )
     )
 
     result = cursor.fetchall()
